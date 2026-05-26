@@ -1,0 +1,52 @@
+name: Build APK from Website
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Bubblewrap
+        run: npm install -g @bubblewrap/cli
+
+      - name: Initialize and build APK
+        run: |
+          # 初始化 Bubblewrap 项目（交互式会问问题，我们直接用非交互模式）
+          bubblewrap init --manifest-url "https://3592043438aac2.lhr.life/manifest.json" \
+            --directory ./my-twa-project --non-interactive
+          # 如果网站没有 manifest.json 也没关系，Bubblewrap 会生成一个默认的
+
+          cd my-twa-project
+
+          # 配置应用信息，下面这些值你可以随时修改
+          bubblewrap update --appName "我的应用" \
+            --packageName "com.example.myapp" \
+            --launcherName "我的应用" \
+            --webAppUrl "https://3592043438aac2.lhr.life" \
+            --shortcuts "https://3592043438aac2.lhr.life" \
+            --backgroundColor "#FFFFFF" \
+            --themeColor "#FFFFFF" \
+            --display "standalone" \
+            --orientation "default"
+
+          # 构建 APK
+          bubblewrap build
+
+      - name: Upload APK as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: website-apk
+          path: my-twa-project/*.apk
+          
